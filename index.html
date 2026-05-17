@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHIP LOG — Banner Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Fragment+Mono:ital,wght@0,400;1,400&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --void: #07070f;
+  --surface: #0d0d1a;
+  --purple: #7b54ff;
+  --purple-mid: #5c35e8;
+  --purple-dim: rgba(123,84,255,0.15);
+  --purple-line: rgba(123,84,255,0.28);
+  --purple-glow: rgba(123,84,255,0.08);
+  --bone: #f0eef8;
+  --bone-60: rgba(240,238,248,0.6);
+  --bone-30: rgba(240,238,248,0.3);
+  --green: #00ffaa;
+  --blue: #7dd4fc;
+  --font-display: 'Syne', sans-serif;
+  --font-mono: 'Fragment Mono', monospace;
+  --font-ui: 'Space Grotesk', sans-serif;
+}
+
+body {
+  background: #030308;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 48px 24px 80px;
+  font-family: var(--font-ui);
+  color: var(--bone);
+}
+
+/* ── PAGE HEADER ── */
+.page-header {
+  width: 100%;
+  max-width: 960px;
+  margin-bottom: 36px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--purple-line);
+  padding-bottom: 18px;
+}
+
+.page-title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--purple);
+}
+
+.page-sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--bone-30);
+  letter-spacing: 0.08em;
+}
+
+/* ── CONTROLS ── */
+.controls {
+  width: 100%;
+  max-width: 960px;
+  display: flex;
+  gap: 12px;
+  margin-bottom: 24px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.field { display: flex; flex-direction: column; gap: 7px; }
+.field-num { width: 80px; }
+.field-product { flex: 1; min-width: 140px; }
+.field-tag { width: 180px; }
+
+.field label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--purple);
+}
+
+.field input {
+  background: var(--surface);
+  border: 1px solid var(--purple-line);
+  color: var(--bone);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  padding: 11px 14px;
+  border-radius: 5px;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  width: 100%;
+}
+
+.field input:focus {
+  border-color: var(--purple);
+  box-shadow: 0 0 0 3px rgba(123,84,255,0.12);
+}
+
+.btn {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 0 22px;
+  border-radius: 5px;
+  cursor: pointer;
+  border: none;
+  transition: all 0.15s;
+  height: 42px;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-end;
+}
+
+.btn-primary { background: var(--purple); color: #fff; }
+.btn-primary:hover { background: #9470ff; }
+.btn-primary:active { transform: scale(0.97); }
+
+.btn-export {
+  background: transparent;
+  border: 1px solid var(--purple);
+  color: var(--purple);
+}
+.btn-export:hover { background: var(--purple-dim); }
+.btn-export.loading { opacity: 0.55; pointer-events: none; }
+
+/* ── PREVIEW LABEL ── */
+.preview-label {
+  width: 100%;
+  max-width: 960px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--bone-30);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.preview-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--purple-line);
+}
+
+/* ── BANNER SCALER ── */
+.banner-scaler {
+  width: 100%;
+  max-width: 960px;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid var(--purple-line);
+  box-shadow: 0 0 60px rgba(123,84,255,0.1), 0 0 120px rgba(123,84,255,0.04);
+}
+
+.banner-scaler-inner {
+  width: 1500px;
+  height: 500px;
+  transform-origin: top left;
+}
+
+/* ════════════════════════════════
+   BANNER — 1500 × 500
+════════════════════════════════ */
+#banner {
+  width: 1500px;
+  height: 500px;
+  background: var(--void);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  padding: 0 96px;
+}
+
+/* Grid */
+.bg-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(123,84,255,0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(123,84,255,0.06) 1px, transparent 1px);
+  background-size: 60px 60px;
+  pointer-events: none;
+}
+
+/* Diagonal hatching — right half only */
+.bg-hatch {
+  position: absolute;
+  inset: 0;
+  left: 55%;
+  background: repeating-linear-gradient(
+    -55deg,
+    transparent,
+    transparent 24px,
+    rgba(123,84,255,0.03) 24px,
+    rgba(123,84,255,0.03) 25px
+  );
+  pointer-events: none;
+}
+
+/* Left beam */
+.beam-left {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: linear-gradient(to bottom,
+    transparent 0%,
+    var(--purple) 25%,
+    var(--purple) 75%,
+    transparent 100%
+  );
+}
+
+/* Bottom scan line */
+.scan-line {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(to right, transparent 0%, var(--purple) 40%, transparent 100%);
+}
+
+/* Top line */
+.top-line {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(to right, var(--purple) 0%, transparent 60%);
+}
+
+/* Corner brackets */
+.corner { position: absolute; width: 36px; height: 36px; }
+.corner-tr { top: 24px; right: 36px; border-top: 1px solid rgba(123,84,255,0.4); border-right: 1px solid rgba(123,84,255,0.4); }
+.corner-bl { bottom: 24px; left: 36px; border-bottom: 1px solid rgba(123,84,255,0.4); border-left: 1px solid rgba(123,84,255,0.4); }
+
+/* Glow */
+.glow-orb {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 50%;
+}
+.glow-main {
+  right: -80px; top: 50%;
+  transform: translateY(-50%);
+  width: 560px; height: 560px;
+  background: radial-gradient(circle, rgba(123,84,255,0.2) 0%, transparent 65%);
+}
+.glow-accent {
+  right: 260px; top: 60px;
+  width: 180px; height: 180px;
+  background: radial-gradient(circle, rgba(0,255,170,0.06) 0%, transparent 70%);
+}
+
+/* ── LEFT CONTENT ── */
+.content {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.status-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.status-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green), 0 0 18px rgba(0,255,170,0.25);
+}
+
+.status-text {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--bone-60);
+}
+
+.status-sep { width: 1px; height: 12px; background: var(--purple-line); }
+
+.status-series {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  color: var(--purple);
+}
+
+/* console.log line */
+.console-line {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  line-height: 1;
+  margin-bottom: 12px;
+  letter-spacing: 0.01em;
+}
+
+.c-fn   { color: var(--blue); }
+.c-dot  { color: var(--bone-30); }
+.c-par  { color: var(--bone-30); }
+.c-kw   { color: var(--purple); }
+.c-dash { color: var(--bone-30); margin: 0 2px; }
+.c-num  { color: var(--green); }
+.c-name { color: var(--bone); }
+
+/* Hero */
+.hero {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 128px;
+  line-height: 0.86;
+  letter-spacing: -0.045em;
+  color: var(--bone);
+  margin-bottom: 32px;
+  white-space: nowrap;
+}
+
+.hero-num {
+  color: var(--purple);
+  position: relative;
+  display: inline-block;
+}
+
+.hero-num::after {
+  content: '';
+  position: absolute;
+  left: 2px; bottom: 2px;
+  right: 0;
+  height: 4px;
+  background: var(--purple);
+  border-radius: 2px;
+  opacity: 0.7;
+}
+
+/* Tags */
+.tags-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.tag {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 7px 16px;
+  border-radius: 3px;
+}
+
+.tag-product {
+  background: rgba(123,84,255,0.18);
+  border: 1px solid var(--purple);
+  color: var(--purple);
+}
+
+.tag-cat {
+  background: transparent;
+  border: 1px solid var(--purple-line);
+  color: var(--bone-60);
+}
+
+.tag-sep { width: 1px; height: 16px; background: var(--purple-line); }
+
+.tag-handle {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--bone-30);
+  letter-spacing: 0.06em;
+}
+
+/* ── RIGHT: terminal ── */
+.right-panel {
+  position: relative;
+  z-index: 10;
+  width: 360px;
+  flex-shrink: 0;
+  margin-left: 64px;
+}
+
+.terminal {
+  background: rgba(10,10,20,0.95);
+  border: 1px solid var(--purple-line);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 0 40px rgba(123,84,255,0.12), inset 0 1px 0 rgba(255,255,255,0.04);
+}
+
+.t-header {
+  background: rgba(123,84,255,0.07);
+  border-bottom: 1px solid var(--purple-line);
+  padding: 11px 16px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.td { width: 11px; height: 11px; border-radius: 50%; }
+.td-r { background: rgba(255,95,87,0.65); }
+.td-y { background: rgba(255,189,46,0.65); }
+.td-g { background: rgba(39,201,63,0.65); }
+
+.t-title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--bone-30);
+  margin-left: 8px;
+  text-transform: uppercase;
+}
+
+.t-body {
+  padding: 22px 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.tl {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.4;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.tp { color: var(--purple); flex-shrink: 0; }
+.tc { color: var(--bone-60); }
+.tv { color: var(--green); }
+.tm { color: var(--bone-30); font-style: italic; }
+
+.cursor {
+  display: inline-block;
+  width: 9px; height: 15px;
+  background: var(--purple);
+  vertical-align: middle;
+  margin-left: 2px;
+  animation: blink 1.1s step-end infinite;
+}
+
+@keyframes blink {
+  0%,100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* ── BOTTOM STAT BAR ── */
+.stat-bar {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 36px;
+  background: rgba(123,84,255,0.05);
+  border-top: 1px solid var(--purple-line);
+  display: flex;
+  align-items: center;
+  padding: 0 96px;
+  gap: 32px;
+  z-index: 20;
+}
+
+.stat-item {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--bone-30);
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stat-item span { color: var(--purple); }
+.stat-dot-sm { width: 4px; height: 4px; border-radius: 50%; background: var(--purple-line); }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <div class="page-title">// SHIP LOG — Banner Generator</div>
+  <div class="page-sub">output: 1500 × 500px · X/Twitter header spec</div>
+</div>
+
+<div class="controls">
+  <div class="field field-num">
+    <label>No.</label>
+    <input id="inp-num" type="text" value="1" placeholder="1" maxlength="3">
+  </div>
+  <div class="field field-product">
+    <label>Product Name</label>
+    <input id="inp-product" type="text" value="ARCAPUSH" placeholder="ARCAPUSH" maxlength="20">
+  </div>
+  <div class="field field-tag">
+    <label>Category</label>
+    <input id="inp-tag" type="text" value="AI · SaaS" placeholder="AI · SaaS" maxlength="22">
+  </div>
+  <button class="btn btn-primary" onclick="updateBanner()">↻ Update</button>
+  <button class="btn btn-export" id="btn-dl" onclick="exportPNG()">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    Export PNG
+  </button>
+</div>
+
+<div class="preview-label">// preview (scaled) &nbsp;·&nbsp; 1500 × 500</div>
+
+<div class="banner-scaler">
+  <div class="banner-scaler-inner" id="scaler-inner">
+
+    <div id="banner">
+      <div class="bg-grid"></div>
+      <div class="bg-hatch"></div>
+      <div class="beam-left"></div>
+      <div class="scan-line"></div>
+      <div class="top-line"></div>
+      <div class="corner corner-tr"></div>
+      <div class="corner corner-bl"></div>
+      <div class="glow-orb glow-main"></div>
+      <div class="glow-orb glow-accent"></div>
+
+      <!-- LEFT -->
+      <div class="content">
+
+        <div class="status-row">
+          <div class="status-dot"></div>
+          <span class="status-text">BlindspotLab</span>
+          <div class="status-sep"></div>
+          <span class="status-series">Build Series</span>
+        </div>
+
+        <div class="console-line">
+          <span class="c-fn">console</span><span class="c-dot">.</span><span class="c-fn">log</span><span class="c-par">(</span><span class="c-kw">SHIP</span><span class="c-dash">-</span><span id="b-num" class="c-num">1</span><span class="c-dash">-</span><span id="b-inline" class="c-name">ARCAPUSH</span><span class="c-par">)</span>
+        </div>
+
+        <div class="hero">
+          SHIP&nbsp;<span class="hero-num" id="b-hero">01</span>
+        </div>
+
+        <div class="tags-row">
+          <div class="tag tag-product" id="b-tag">ARCAPUSH</div>
+          <div class="tag-sep"></div>
+          <div class="tag tag-cat" id="b-cat">AI · SaaS</div>
+          <div class="tag-sep"></div>
+          <div class="tag-handle">@mojeebeth</div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT -->
+      <div class="right-panel">
+        <div class="terminal">
+          <div class="t-header">
+            <div class="td td-r"></div>
+            <div class="td td-y"></div>
+            <div class="td td-g"></div>
+            <span class="t-title">build.log</span>
+          </div>
+          <div class="t-body">
+            <div class="tl"><span class="tp">$</span><span class="tc">git log --oneline -1</span></div>
+            <div class="tl"><span class="tp">›</span><span class="tv" id="t-commit">feat: ship arcapush v1</span></div>
+            <div class="tl" style="margin-top:2px"><span class="tp">$</span><span class="tc">vercel --prod</span></div>
+            <div class="tl"><span class="tp">›</span><span class="tv">✓ &nbsp;deployed to production</span></div>
+            <div class="tl" style="margin-top:2px"><span class="tp">$</span><span class="tc">echo $STACK</span></div>
+            <div class="tl"><span class="tp">›</span><span class="tm">Next.js · Supabase · Claude API</span></div>
+            <div class="tl" style="margin-top:4px"><span class="tp">$</span><span class="tc"><span class="cursor"></span></span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STAT BAR -->
+      <div class="stat-bar">
+        <div class="stat-item">series <span>SHIP LOG</span></div>
+        <div class="stat-dot-sm"></div>
+        <div class="stat-item">build <span id="stat-num">#01</span></div>
+        <div class="stat-dot-sm"></div>
+        <div class="stat-item">studio <span>blindspotlab.xyz</span></div>
+        <div class="stat-dot-sm"></div>
+        <div class="stat-item">by <span>@mojeebeth</span></div>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+<script>
+  function scalePreview() {
+    const wrap  = document.querySelector('.banner-scaler');
+    const inner = document.getElementById('scaler-inner');
+    const scale = wrap.clientWidth / 1500;
+    inner.style.transform = `scale(${scale})`;
+    wrap.style.height = (500 * scale) + 'px';
+  }
+  scalePreview();
+  window.addEventListener('resize', scalePreview);
+
+  function updateBanner() {
+    const num     = document.getElementById('inp-num').value.trim() || '1';
+    const product = document.getElementById('inp-product').value.trim().toUpperCase() || 'BUILD';
+    const tag     = document.getElementById('inp-tag').value.trim() || 'AI · SaaS';
+
+    document.getElementById('b-num').textContent    = num;
+    document.getElementById('b-inline').textContent = product;
+    document.getElementById('b-hero').textContent   = num.padStart(2,'0');
+    document.getElementById('b-tag').textContent    = product;
+    document.getElementById('b-cat').textContent    = tag;
+    document.getElementById('stat-num').textContent = '#' + num.padStart(2,'0');
+    document.getElementById('t-commit').textContent = `feat: ship ${product.toLowerCase()} v1`;
+  }
+
+  document.querySelectorAll('.field input').forEach(inp => {
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') updateBanner(); });
+  });
+
+  async function exportPNG() {
+    const btn = document.getElementById('btn-dl');
+    btn.classList.add('loading');
+    btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> Generating...`;
+
+    const banner = document.getElementById('banner');
+    const scaler = document.getElementById('scaler-inner');
+    const prev   = scaler.style.transform;
+    scaler.style.transform = 'none';
+
+    try {
+      const canvas = await html2canvas(banner, {
+        width: 1500,
+        height: 500,
+        scale: 2,
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: '#07070f',
+        logging: false,
+        imageTimeout: 0
+      });
+
+      const product  = document.getElementById('inp-product').value.trim().toUpperCase() || 'BUILD';
+      const num      = document.getElementById('inp-num').value.trim() || '1';
+      const filename = `SHIP-${num}-${product}.png`;
+
+      const link    = document.createElement('a');
+      link.download = filename;
+      link.href     = canvas.toDataURL('image/png');
+      link.click();
+    } catch(err) {
+      alert('Export failed — try screenshotting the preview instead.');
+      console.error(err);
+    }
+
+    scaler.style.transform = prev;
+    btn.classList.remove('loading');
+    btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Export PNG`;
+  }
+</script>
+
+</body>
+</html>
